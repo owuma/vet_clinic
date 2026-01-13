@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Добавить питомца</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <a href="index.html">← Назад к списку</a>
+        <div class="card form-card">
+            <h2>Регистрация нового питомца</h2>
+            <form id="petForm">
+                <h3>Данные питомца</h3>
+                <label>Кличка:</label>
+                <input type="text" name="pet_name" required>
+                
+                <label>Порода:</label>
+                <input type="text" name="breed">
+                
+                <label>Вид животного:</label>
+                <select name="kind_id" id="kindSelect" required>
+                    <option value="">Выберите вид...</option>
+                </select>
+
+                <hr>
+                <h3>Данные владельца</h3>
+                <label>Имя владельца:</label>
+                <input type="text" name="first_name" required>
+                
+                <label>Фамилия владельца:</label>
+                <input type="text" name="last_name" required>
+                
+                <label>Телефон:</label>
+                <input type="tel" name="phone" placeholder="79001112233" required>
+                
+                <button type="submit" class="btn-save">Зарегистрировать всех</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        const API_BASE = 'http://localhost:5000/api/pets';
+
+// Загружаем виды животных
+async function loadKinds() {
+    try {
+        const res = await fetch(`${API_BASE}/kinds`);
+        if (!res.ok) throw new Error('Ошибка при загрузке видов');
+        
+        const kinds = await res.json();
+        const select = document.getElementById('kindSelect');
+        
+        // Очищаем и добавляем дефолтный вариант, чтобы не дублировать
+        select.innerHTML = '<option value="">Выберите вид...</option>';
+        
+        kinds.forEach(k => {
+            const option = document.createElement('option');
+            option.value = k.kind_id;
+            option.textContent = k.kind_name;
+            select.appendChild(option);
+        });
+    } catch (err) {
+        console.error(err);
+        alert('Не удалось загрузить список видов животных');
+    }
+}
+
+loadKinds();
+
+document.getElementById('petForm').onsubmit = async (e) => {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    
+    // Формируем объект вручную, чтобы контролировать типы данных
+    const data = {
+        pet_name: formData.get('pet_name'),
+        breed: formData.get('breed'),
+        kind_id: parseInt(formData.get('kind_id')), // Превращаем в число!
+        first_name: formData.get('first_name'),
+        last_name: formData.get('last_name'),
+        phone: formData.get('phone')
+    };
+
+    try {
+        const res = await fetch(`${API_BASE}/register-full`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+
+        if (res.ok) {
+            alert('Питомец и владелец успешно добавлены!');
+            window.location.href = 'index.html';
+        } else {
+            // Выводим конкретную ошибку от сервера
+            alert('Ошибка: ' + (result.error || 'Не удалось сохранить данные'));
+        }
+    } catch (err) {
+        console.error('Ошибка сети:', err);
+        alert('Проблема с соединением. Проверьте, запущен ли сервер.');
+    }
+};
+    </script>
+</body>
+</html>

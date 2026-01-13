@@ -1,0 +1,22 @@
+{
+  "name": "vet-clinic-project",
+  "version": "1.0.0",
+  "description": "Veterinary Clinic Backend",
+  "main": "server.js",
+  "scripts": {
+  "start": "node backend/src/server.js",
+  "dev": "nodemon backend/src/server.js"
+},
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  }
+}

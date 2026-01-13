@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>История приемов</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 id="pageTitle">📜 История всех приемов</h1>
+            <a href="index.html" class="btn-nav" style="background: #64748b;">← Назад к списку</a>
+        </header>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата и время</th>
+                        <th>Питомец</th>
+                        <th>Врач</th>
+                        <th>Причина</th>
+                        <th>Действие</th>
+                    </tr>
+                </thead>
+                <tbody id="appointmentsBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api/pets';
+
+        // Основная функция загрузки данных
+        async function loadAppointments() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const ownerId = urlParams.get('owner_id');
+            
+            let fetchUrl = `${API_BASE}/appointments`;
+            if (ownerId) {
+                fetchUrl += `?owner_id=${ownerId}`;
+                document.getElementById('pageTitle').innerText = "📜 История приемов владельца";
+            }
+
+            console.log("Запрос по адресу:", fetchUrl); // Посмотри в консоль браузера (F12)
+
+            try {
+                const res = await fetch(fetchUrl);
+                if (!res.ok) throw new Error(`Ошибка сервера: ${res.status}`);
+                
+                const appointments = await res.json();
+                console.log("Полученные данные:", appointments);
+
+                const tbody = document.getElementById('appointmentsBody');
+                tbody.innerHTML = '';
+
+                if (!appointments || appointments.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Приемов не найдено</td></tr>';
+                    return;
+                }
+
+                appointments.forEach(app => {
+                    const dateFormatted = new Date(app.appointment_date).toLocaleString('ru-RU');
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${dateFormatted}</td>
+                        <td><b>${app.pet_name}</b></td>
+                        <td>${app.vet_name}</td>
+                        <td>${app.reason || '—'}</td>
+                        <td>
+                            <button onclick="deleteAppointment(${app.appointment_id})" class="btn-action" style="background: #ef4444;">
+                                🗑️ Удалить
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                console.error('Ошибка в loadAppointments:', err);
+                alert('Не удалось загрузить данные. Проверьте консоль браузера.');
+            }
+        }
+
+        // Функция удаления
+        async function deleteAppointment(id) {
+            if (!confirm('Вы уверены, что хотите безвозвратно удалить эту запись о приеме?')) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/appointments/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (res.ok) {
+                    alert('Запись успешно удалена');
+                    loadAppointments(); // Перезагружаем список, чтобы увидеть изменения
+                } else {
+                    const error = await res.json();
+                    alert('Ошибка: ' + (error.error || 'Не удалось удалить запись'));
+                }
+            } catch (err) {
+                console.error('Ошибка при удалении:', err);
+                alert('Проблема с соединением с сервером');
+            }
+        }
+
+        // Запускаем загрузку сразу после открытия страницы
+        window.onload = loadAppointments;
+    </script>
+</body>
+</html>

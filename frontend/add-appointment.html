@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Запись на прием</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <a href="index.html">← Назад</a>
+        <div class="card form-card">
+            <h2>Новая запись на прием</h2>
+            <form id="appointForm">
+                <label>Дата и время:</label>
+                <input type="datetime-local" name="appointment_date" required>
+                
+                <label>ID Питомца:</label>
+                <input type="number" name="pet_id" required>
+                
+                <label>Выберите врача и специализацию:</label>
+                <select name="vet_id" id="vetSelect" required>
+                    <option value="">Загрузка врачей...</option>
+                </select>
+                
+                <label>Причина визита:</label>
+                <textarea name="reason"></textarea>
+                
+                <button type="submit" class="btn-save">Записать</button>
+            </form>
+        </div>
+    </div>
+    <script>
+    // Главная функция, которая выполняется сразу при открытии страницы
+    window.onload = async () => {
+        
+        // --- ЧАСТЬ 1: Работа с данными питомца из URL ---
+        const urlParams = new URLSearchParams(window.location.search);
+        const petId = urlParams.get('pet_id');
+        const petName = urlParams.get('pet_name');
+
+        if (petId) {
+            const petInput = document.querySelector('input[name="pet_id"]');
+            if (petInput) {
+                petInput.value = petId;
+                petInput.readOnly = true; // Блокируем поле, так как ID уже передан
+                petInput.style.backgroundColor = "#f1f5f9"; // Делаем серым визуально
+            }
+            if (petName) {
+                document.querySelector('h2').innerText = `Запись на прием: ${petName}`;
+            }
+        }
+
+        // --- ЧАСТЬ 2: Загрузка врачей в выпадающий список (Select) ---
+        const vetSelect = document.getElementById('vetSelect');
+        
+        try {
+            // Делаем запрос к вашему API
+            const response = await fetch('http://localhost:5000/api/pets/doctors');
+            const doctors = await response.json();
+
+            // Очищаем список и ставим стандартный вариант
+            vetSelect.innerHTML = '<option value="">-- Выберите врача --</option>';
+
+            // Проходим циклом по каждому врачу из базы
+            doctors.forEach(doc => {
+                const option = document.createElement('option');
+                
+                // В value кладем ID (это уйдет в базу данных)
+                option.value = doc.vet_id; 
+                
+                // В текст выводим понятную информацию для администратора
+                // Например: "Иванов И. (Терапевт)"
+                option.textContent = `${doc.last_name} ${doc.first_name[0]}. (${doc.specialization_name})`;
+                
+                // Добавляем этот пункт в наш выпадающий список
+                vetSelect.appendChild(option);
+            });
+
+        } catch (err) {
+            console.error('Ошибка загрузки врачей:', err);
+            vetSelect.innerHTML = '<option value="">Ошибка загрузки списка</option>';
+        }
+    };
+
+    // --- ЧАСТЬ 3: Обработка отправки формы ---
+    document.getElementById('appointForm').onsubmit = async (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData(e.target);
+        const data = {
+            appointment_date: formData.get('appointment_date'),
+            pet_id: parseInt(formData.get('pet_id')),
+            vet_id: parseInt(formData.get('vet_id')), // Здесь будет ID из выбранного <option>
+            reason: formData.get('reason')
+        };
+
+        try {
+            const response = await fetch('http://localhost:5000/api/pets/appointments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                alert('Запись успешно создана!');
+                window.location.href = 'index.html';
+            } else {
+                const error = await response.json();
+                alert('Ошибка: ' + (error.error || 'Не удалось сохранить запись'));
+            }
+        } catch (err) {
+            alert('Ошибка связи с сервером');
+        }
+    };
+</script>
+</body>
+</html>

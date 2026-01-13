@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VetClinic — Панель управления</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🐾 VetClinic Admin</h1>
+            <div id="stats" class="stats-bar">
+                Загрузка статистики...
+            </div>
+        </header>
+
+        <main>
+            <section class="controls">
+                <h2>Список пациентов</h2>
+                <button onclick="fetchPets()" class="btn-refresh">Обновить данные</button>
+                <div class="top-bar">
+                <h2>Список пациентов</h2>
+                <div class="action-buttons">
+                    <button onclick="fetchPets()" class="btn-refresh">🔄 Обновить</button>
+                    <a href="add-pet.html" class="btn-nav" style="background: #10b981;">👤 Добавить клиента</a>
+                </div>
+            </div>
+            
+            <div class="search-container" style="margin-top: 15px;">
+                <input type="text" id="ownerSearch" placeholder="🔍 Поиск по имени владельца..." onkeyup="filterPets()">
+            </div>
+            </section>
+
+            <div class="table-container">
+                <table id="petsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Кличка</th>
+                            <th>Порода</th>
+                            <th>Вид</th>
+                            <th>Действия</th> 
+                        </tr>
+                    </thead>
+                    <tbody id="petsBody">
+                        </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

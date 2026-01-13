@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Предстоящие приемы</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📅 Предстоящие приемы</h1>
+            <a href="index.html" class="btn-nav" style="background: #64748b;">← Назад</a>
+        </header>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата и время</th>
+                        <th>Врач</th>
+                        <th>Владелец</th>
+                        <th>Питомец</th>
+                        <th>Причина</th>
+                        <th>Действие</th> </tr>
+                    </tr>
+                </thead>
+                <tbody id="upcomingBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function loadUpcoming() {
+            const tbody = document.getElementById('upcomingBody');
+            if (!tbody) {
+                console.error("Ошибка: Элемент 'upcomingBody' не найден в HTML!");
+                return;
+            }
+
+            try {
+                const res = await fetch('http://localhost:5000/api/pets/appointments/upcoming');
+                
+                if (!res.ok) throw new Error(`Ошибка сервера: ${res.status}`);
+
+                const data = await res.json();
+                console.log("Данные получены успешно:", data); // Проверьте это в консоли F12
+
+                tbody.innerHTML = '';
+
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">📅 Предстоящих приемов нет</td></tr>';
+                    return;
+                }
+
+                data.forEach(app => {
+                    const row = document.createElement('tr');
+                    const date = new Date(app.appointment_date).toLocaleString('ru-RU');
+                    
+                    row.innerHTML = `
+                        <td>${date}</td>
+                        <td>${app.vet_name}</td>
+                        <td>${app.owner_full_name}</td>
+                        <td><b>${app.pet_name}</b></td>
+                        <td>${app.reason || '—'}</td>
+                        <td>
+                            <button onclick="cancelAppointment(${app.appointment_id})" class="btn-cancel">
+                                Отменить
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+            } catch (err) {
+                console.error("Ошибка при загрузке:", err);
+                tbody.innerHTML = `<tr><td colspan="5" style="color:red; text-align:center;">Ошибка связи с сервером. Проверьте консоль (F12).</td></tr>`;
+            }
+        }
+
+        // Запускаем при загрузке страницы
+        document.addEventListener('DOMContentLoaded', loadUpcoming);
+        async function cancelAppointment(id) {
+    // Подтверждение удаления
+    if (!confirm("Вы уверены, что хотите отменить этот прием?")) {
+        return;
+    }
+
+    try {
+        const res = await fetch(`http://localhost:5000/api/pets/appointments/${id}`, {
+            method: 'DELETE'
+        });
+
+        if (res.ok) {
+            alert("Запись успешно отменена");
+            // Перезагружаем список, чтобы удаленная запись исчезла
+            loadUpcoming();
+        } else {
+            const errorData = await res.json();
+            alert(`Ошибка: ${errorData.error}`);
+        }
+    } catch (err) {
+        console.error("Ошибка при удалении:", err);
+        alert("Не удалось связаться с сервером для удаления записи.");
+    }
+}
+    </script>
+</body>
+</html>
